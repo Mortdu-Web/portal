@@ -1,0 +1,6 @@
+{
+  "title": "Sécurisation d'un système Windows",
+  "objective": "Sécurisation d'un DC (contrôleur de domaine) avec l'outil d'audit PingCastle, et rédaction d'un rapport détaillé",
+  "approach": "Configuration du DC Windows, analyse des vulnérabilités avec PingCastle, documentation des mesures correctives et création du rapport final",
+  "realization": "Implémentation des mesures de sécurité, exécution de l'audit PingCastle, analyse des résultats et rédaction du rapport complet"
+}
