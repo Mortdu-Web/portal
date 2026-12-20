@@ -1,0 +1,6 @@
+{
+  "title": "Sécurisation d'un système Linux",
+  "objective": "Application des règles du guide ANSSI pour Debian, création d'un wiki expliquant chaque règle et son application, suivi avec l'outil d'audit Lynis",
+  "approach": "Analyse des règles ANSSI, configuration du système Debian selon les recommandations, documentation des étapes dans un wiki, utilisation de Lynis pour audit et validation",
+  "realization": "Implémentation des règles de sécurité, création du wiki avec explications détaillées, exécution de l'audit Lynis et rédaction du rapport final"
+}
