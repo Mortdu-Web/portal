@@ -39,6 +39,12 @@
       <dd><a href="{{ project.git }}" target="_blank" rel="noopener noreferrer">Voir le dépôt Git</a></dd>
     </div>
     {% endif %}
+    {% if project.wiki %}
+    <div>
+      <dt>Documentation</dt>
+      <dd><a href="{{ project.wiki }}" target="_blank" rel="noopener noreferrer">Lire le wiki</a></dd>
+    </div>
+    {% endif %}
     {% if project.stack %}
     <div class="project-meta-stack">
       <dt>Technologies</dt>

@@ -1,0 +1,13 @@
+{
+  "nom": "Routeur OPNsense",
+  "date": "2026",
+  "type": "personnel",
+  "git": null,
+  "court": "Configuration d'un routeur OPNsense pour le réseau du HomeLab.",
+  "accroche": "",
+  "stack": [
+    "OPNsense",
+    "Routage"
+  ],
+  "ordre": 90
+}

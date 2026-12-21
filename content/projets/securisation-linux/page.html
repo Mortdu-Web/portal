@@ -1,24 +1,46 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Sécurisation d'un système Linux</title>
-</head>
-<body>
-    <h1>Sécurisation d'un système Linux</h1>
+  <section class="project-section" aria-labelledby="objectif">
+    <h2 id="objectif">Objectif</h2>
+    <p>Appliquer les recommandations du guide ANSSI « Recommandations de configuration d'un système GNU/Linux » (ANSSI-BP-028, v2.0) à une machine virtuelle Debian 13.7.</p>
+    <p>Projet mené à quatre : Denis Robert, Romain Le Berre, Julien Clairay et Arnaud Barbier.</p>
+  </section>
 
-    <section>
-        <h2>Objectif</h2>
-        <p>Application des règles du guide ANSSI pour Debian, création d'un wiki expliquant chaque règle et son application, suivi avec l'outil d'audit Lynis</p>
-    </section>
+  <section class="project-section" aria-labelledby="demarche">
+    <h2 id="demarche">Démarche</h2>
+    <ul class="project-list">
+      <li>Installation d'une VM Debian avec accès SSH.</li>
+      <li>Audit initial de l'état de la machine, avant toute modification.</li>
+      <li>Application des règles niveau par niveau, chacune expliquée dans le wiki.</li>
+      <li>Nouveau rapport Lynis à chaque palier pour comparer les résultats.</li>
+    </ul>
+  </section>
 
-    <section>
-        <h2>Ma démarche</h2>
-        <p>Analyse des règles ANSSI, configuration du système Debian selon les recommandations, documentation des étapes dans un wiki, utilisation de Lynis pour audit et validation</p>
-    </section>
+  <section class="project-section" aria-labelledby="regles">
+    <h2 id="regles">Règles appliquées</h2>
+    <ul class="project-list">
+      <li>Minimal : 11 règles sur 11 (comptes, mots de passe, mises à jour, services inutiles).</li>
+      <li>Intermédiaire : 29 règles sur 29 (démarrage sécurisé, options du noyau et du réseau, sudo, PAM).</li>
+      <li>Renforcé : 7 règles sur 18 (matériel, IOMMU, modules noyau, /boot, AppArmor).</li>
+      <li>Élevé : non appliqué. Le guide le réserve aux équipes capables d'en assurer le suivi.</li>
+    </ul>
+  </section>
 
-    <section>
-        <h2>Réalisation</h2>
-        <p>Implémentation des règles de sécurité, création du wiki avec explications détaillées, exécution de l'audit Lynis et rédaction du rapport final</p>
-    </section>
-</body>
-</html>
+  <section class="project-section" aria-labelledby="resultats">
+    <h2 id="resultats">Résultats Lynis</h2>
+    <p>L'indice de durcissement (<em>hardening index</em>) mesuré par Lynis :</p>
+    <ul class="project-list">
+      <li>Installation initiale : 63</li>
+      <li>Après le niveau minimal : 65</li>
+      <li>Après le niveau intermédiaire : 74</li>
+    </ul>
+  </section>
+
+  <section class="project-section" aria-labelledby="scenarios">
+    <h2 id="scenarios">Scénarios d'attaque</h2>
+    <p>Quatre scénarios, chacun avec une analyse du risque initial, des règles applicables et de la réduction obtenue :</p>
+    <ul class="project-list">
+      <li>Compromission d'un compte utilisateur et abus de privilèges.</li>
+      <li>Création d'une porte dérobée avec SSH.</li>
+      <li>Attaque d'un service exposé, prise de contrôle root et dissimulation.</li>
+      <li>Compromission d'un serveur mal configuré.</li>
+    </ul>
+  </section>

@@ -1,3 +1,4 @@
+from markupsafe import escape
 import pytest
 
 from hub_web.routes import pages
@@ -17,7 +18,7 @@ def test_every_project_page_renders(app, client):
     for project, url in urls:
         resp = client.get(url)
         assert resp.status_code == 200, url
-        assert project.nom in resp.get_data(as_text=True), url
+        assert str(escape(project.nom)) in resp.get_data(as_text=True), url
 
 
 def test_old_urls_are_preserved(client):

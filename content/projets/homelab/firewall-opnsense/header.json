@@ -1,0 +1,13 @@
+{
+  "nom": "Pare-feu OPNsense",
+  "date": "2026",
+  "type": "personnel",
+  "git": null,
+  "court": "Configuration des règles de pare-feu d'OPNsense.",
+  "accroche": "",
+  "stack": [
+    "OPNsense",
+    "Pare-feu"
+  ],
+  "ordre": 110
+}

@@ -3,12 +3,14 @@
   "date": "2026",
   "type": "academique",
   "git": "",
-  "court": "Projet de groupe en Python, mené avec des outils de gestion de projet.",
+  "court": "Durcissement d'une Debian selon le guide ANSSI, documenté dans un wiki et audité avec Lynis.",
   "accroche": "Analyse des règles ANSSI, configuration du système Debian selon les recommandations, documentation des étapes dans un wiki, utilisation de Lynis pour audit et validation",
   "stack": [
-    "Wiki.js",
-    "ANSSI",
-    "Linux"
+    "Debian",
+    "ANSSI-BP-028",
+    "Lynis",
+    "Wiki.js"
   ],
-  "ordre": 120
+  "ordre": 120,
+  "wiki": "https://wiki.denis-robert.fr/Ecole/SecuriteLinux/home"
 }

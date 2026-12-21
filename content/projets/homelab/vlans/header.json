@@ -1,0 +1,14 @@
+{
+  "nom": "Segmentation par VLANs",
+  "date": "2026",
+  "type": "personnel",
+  "git": null,
+  "court": "Séparation du réseau du HomeLab grâce à des VLANs.",
+  "accroche": "",
+  "stack": [
+    "VLAN",
+    "802.1Q",
+    "OPNsense"
+  ],
+  "ordre": 100
+}

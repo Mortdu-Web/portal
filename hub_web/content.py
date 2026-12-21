@@ -37,6 +37,7 @@ class Project:
     accroche: str
     stack: tuple[str, ...]
     git: str | None
+    wiki: str | None
     ordre: int
     enfants_titre: str
     enfants_retour: str
@@ -100,6 +101,7 @@ def _load_dir(directory: Path, parent: str | None, depth: int) -> Project:
         accroche=header["accroche"],
         stack=tuple(header["stack"]),
         git=header.get("git"),
+        wiki=header.get("wiki"),
         ordre=int(header.get("ordre", 1000)),
         enfants_titre=header.get("enfants_titre", "Sous-projets"),
         enfants_retour=header.get("enfants_retour", "← Retour"),

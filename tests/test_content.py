@@ -28,7 +28,7 @@ def test_every_project_has_a_page(app):
 
 def test_children_are_attached_to_parent(app):
     homelab = app.extensions["content"].get("homelab")
-    assert homelab is not None and len(homelab.children) == 8
+    assert homelab is not None and len(homelab.children) == 11
     assert all(c.parent == "homelab" for c in homelab.children)
 
 
