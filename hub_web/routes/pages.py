@@ -3,6 +3,7 @@ from flask import Blueprint, Response, current_app, jsonify, redirect, render_te
 
 from ..auth import is_logged_in
 from ..contact import validate
+from ..mailer import is_configured, send_contact_email
 from ..notifications import notify
 from .projets import project_url
 
@@ -45,19 +46,22 @@ def send_mail():
     if not current_app.extensions["contact_limiter"].allow(request.remote_addr or "?"):
         return jsonify(success=False, error="Trop de messages envoyés. Réessayez plus tard."), 429
 
-    if not cfg["NOTIFICATIONS_URL"]:
+    if not is_configured(cfg):
         return jsonify(success=False, error="Le formulaire est momentanément indisponible."), 503
 
-    sent = notify(
-        cfg["NOTIFICATIONS_URL"],
-        titre=f"Mail de : {clean['nom']}",
-        message=f"from : {clean['email']}\nmessage :\n{clean['message']}",
-        priorite="high",
-        tags=["Contact"],
-        lien=cfg["SITE_URL"],
-    )
-    if not sent:
+    if not send_contact_email(cfg, clean):
         return jsonify(success=False, error="L'envoi a échoué."), 502
+
+    # Notification ntfy : secondaire et best-effort (le message est déjà parti par e-mail).
+    if cfg.get("NOTIFICATIONS_URL"):
+        notify(
+            cfg["NOTIFICATIONS_URL"],
+            titre=f"Mail de : {clean['nom']}",
+            message=f"from : {clean['email']}\nmessage :\n{clean['message']}",
+            priorite="high",
+            tags=["Contact"],
+            lien=cfg["SITE_URL"],
+        )
     return jsonify(success=True, error="")
 
 

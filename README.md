@@ -80,9 +80,20 @@ Profondeur maximale : 2 niveaux.
 
 ## Formulaire de contact
 
-`POST /contact/send` valide les champs, applique une limite de débit par IP (configurable),
-ignore les robots (champ piège) et envoie le message à ntfy (`NOTIFICATIONS_URL`).
-Sans `NOTIFICATIONS_URL`, il répond 503.
+`POST /contact/send` valide les champs, applique une limite de débit par IP (configurable)
+et ignore les robots (champ piège). Le message part par e-mail (SMTP Orange, canal principal) ;
+une notification ntfy (`NOTIFICATIONS_URL`) est envoyée en plus, en best-effort secondaire.
+Sans réglages SMTP, le formulaire répond 503 (il reste actif même sans ntfy).
+
+## Notification de visite
+
+À la première page HTML d'une nouvelle session navigateur (cookie de session éphémère
+`hub_visit_seen`), une notification ntfy est envoyée sur le même topic que le contact
+(`NOTIFICATIONS_URL`) : heure locale du serveur, page et localisation approximative
+(ville/pays) déduite de l'IP. La géolocalisation interroge **ip-api.com** : l'IP du visiteur
+est donc envoyée à ce tiers. La vraie IP n'est lue correctement qu'avec `TRUSTED_PROXIES=1`
+derrière Nginx. Désactivable via `VISIT_NOTIFICATIONS_ENABLED=0` ; sans `NOTIFICATIONS_URL`,
+rien n'est envoyé.
 
 ## Connexion
 

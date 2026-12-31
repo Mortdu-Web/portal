@@ -62,7 +62,8 @@ GOOD = {"nom": "Alice", "email": "alice@example.org", "message": "Bonjour !"}
 @pytest.fixture()
 def sent(monkeypatch):
     calls = []
-    monkeypatch.setattr(pages, "notify", lambda *a, **k: calls.append((a, k)) or True)
+    monkeypatch.setattr(pages, "send_contact_email", lambda cfg, clean: calls.append(clean) or True)
+    monkeypatch.setattr(pages, "notify", lambda *a, **k: True)  # pas de réseau ntfy dans les tests
     return calls
 
 
@@ -70,7 +71,8 @@ def test_contact_ok(client, sent):
     resp = client.post("/contact/send", json=GOOD)
     assert resp.status_code == 200 and resp.json["success"] is True
     assert len(sent) == 1
-    assert "alice@example.org" in sent[0][1]["message"]
+    assert sent[0]["email"] == "alice@example.org"
+    assert sent[0]["message"] == "Bonjour !"
 
 
 @pytest.mark.parametrize("bad", [
@@ -98,13 +100,27 @@ def test_contact_rate_limit(client, sent):
 
 
 def test_contact_unconfigured(app, client):
-    app.config["NOTIFICATIONS_URL"] = ""
+    app.config["SMTP_PASSWORD"] = ""
     assert client.post("/contact/send", json=GOOD).status_code == 503
 
 
-def test_contact_notification_failure(client, monkeypatch):
-    monkeypatch.setattr(pages, "notify", lambda *a, **k: False)
+def test_contact_mail_failure(client, sent, monkeypatch):
+    monkeypatch.setattr(pages, "send_contact_email", lambda cfg, clean: False)
     assert client.post("/contact/send", json=GOOD).status_code == 502
+
+
+def test_contact_notification_failure_is_best_effort(client, sent, monkeypatch):
+    monkeypatch.setattr(pages, "notify", lambda *a, **k: False)
+    resp = client.post("/contact/send", json=GOOD)
+    assert resp.status_code == 200 and resp.json["success"] is True
+    assert len(sent) == 1
+
+
+def test_contact_ok_without_notifications_url(app, client, sent):
+    app.config["NOTIFICATIONS_URL"] = ""
+    resp = client.post("/contact/send", json=GOOD)
+    assert resp.status_code == 200 and resp.json["success"] is True
+    assert len(sent) == 1
 
 
 def test_contact_get_not_allowed_returns_json(client):

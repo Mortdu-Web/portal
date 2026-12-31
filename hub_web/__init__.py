@@ -1,6 +1,7 @@
 """hub-web : pages publiques (sans connexion) de mon site personnel."""
 from __future__ import annotations
 
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader, PrefixLoader
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from . import visits
 from .auth import Authenticator, is_logged_in
 from .config import Config
 from .contact import RateLimiter
@@ -85,6 +87,44 @@ def create_app(test_config: dict | None = None) -> Flask:
         resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if auth and request.endpoint != "static":
             resp.vary.add("Cookie")  # la barre de navigation dépend de l'utilisateur : pas de cache partagé
+        return resp
+
+    @app.after_request
+    def visit_notification(resp):
+        """Une notification ntfy par nouvelle session navigateur (pages HTML publiques)."""
+        if request.method != "GET" or resp.status_code != 200 or resp.mimetype != "text/html":
+            return resp
+        if request.endpoint == "static" or request.path in visits.IGNORED_PATHS:
+            return resp
+        if visits.VISIT_COOKIE in request.cookies:
+            return resp
+        if not app.config["VISIT_NOTIFICATIONS_ENABLED"]:
+            return resp
+        url = app.config["NOTIFICATIONS_URL"]
+        if not url or visits.is_bot(request.headers.get("User-Agent", "")):
+            return resp
+
+        # Cookie de session navigateur (pas de max_age/expires) : disparaît à la fermeture du navigateur.
+        resp.set_cookie(
+            visits.VISIT_COOKIE,
+            "1",
+            httponly=True,
+            samesite="Lax",
+            path="/",
+            secure=request.is_secure,
+        )
+        ip = request.remote_addr or ""
+        path = request.path
+        geo_template = app.config["IP_GEO_URL"]
+        if app.config.get("TESTING"):
+            visits.notify_visit(url, ip, path, geo_template)
+        else:
+            # Thread démon : ip-api ou ntfy lent/en panne ne doit jamais ralentir ni casser la page.
+            threading.Thread(
+                target=visits.notify_visit,
+                args=(url, ip, path, geo_template),
+                daemon=True,
+            ).start()
         return resp
 
     # ── Commandes ────────────────────────────────────────────────────────────
