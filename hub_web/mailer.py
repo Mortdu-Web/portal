@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import smtplib
 import ssl
+import threading
 from email.message import EmailMessage
 
 from .notifications import _header
@@ -34,13 +35,39 @@ def send_contact_email(cfg, clean: dict) -> bool:
             f"E-mail : {clean['email']}\n\n"
             f"{clean['message']}\n"
         )
-        with smtplib.SMTP(cfg["SMTP_HOST"], int(cfg["SMTP_PORT"]), timeout=10) as smtp:
-            if int(cfg.get("SMTP_USE_TLS", 1)):
-                smtp.starttls(context=ssl.create_default_context())
-            if cfg.get("SMTP_USERNAME") and cfg.get("SMTP_PASSWORD"):
-                smtp.login(cfg["SMTP_USERNAME"], cfg["SMTP_PASSWORD"])
-            smtp.send_message(msg)
-        return True
-    except Exception as exc:  # réseau, TLS, authentification, en-tête invalide…
+        host = cfg["SMTP_HOST"]
+        port = int(cfg["SMTP_PORT"])
+        try:
+            timeout = float(cfg.get("SMTP_TIMEOUT", 5))
+        except (TypeError, ValueError):
+            timeout = 5.0
+        use_tls = bool(int(cfg.get("SMTP_USE_TLS", 1)))
+        username = cfg.get("SMTP_USERNAME")
+        password = cfg.get("SMTP_PASSWORD")
+    except Exception as exc:  # en-tête invalide, configuration incomplète…
         log.warning("Envoi e-mail du formulaire de contact échoué : %s", exc)
         return False
+
+    result = [False]
+
+    def _worker() -> None:
+        # Thread sans contexte requête/app : uniquement des valeurs simples.
+        try:
+            with smtplib.SMTP(host, port, timeout=timeout) as smtp:
+                if use_tls:
+                    smtp.starttls(context=ssl.create_default_context())
+                if username and password:
+                    smtp.login(username, password)
+                smtp.send_message(msg)
+            result[0] = True
+        except Exception as exc:  # réseau, TLS, authentification…
+            log.warning("Envoi e-mail du formulaire de contact échoué : %s", exc)
+
+    worker = threading.Thread(target=_worker, daemon=True)
+    worker.start()
+    # Deadline globale : DNS/STARTTLS/auth cumulés ne peuvent pas dépasser le budget.
+    worker.join(timeout=timeout)
+    if worker.is_alive():
+        log.warning("Envoi e-mail du formulaire de contact interrompu : délai de %ss dépassé", timeout)
+        return False
+    return result[0]

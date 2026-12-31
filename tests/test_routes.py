@@ -1,6 +1,10 @@
+import logging
+
 from markupsafe import escape
 import pytest
+import requests
 
+from hub_web import notifications
 from hub_web.routes import pages
 
 
@@ -126,6 +130,63 @@ def test_contact_ok_without_notifications_url(app, client, sent):
 def test_contact_get_not_allowed_returns_json(client):
     resp = client.get("/contact/send")
     assert resp.status_code == 405 and resp.json["success"] is False
+
+
+def test_contact_unexpected_mail_exception_returns_json(client, sent, monkeypatch):
+    def boom(cfg, clean):
+        raise RuntimeError("erreur imprévue")
+
+    monkeypatch.setattr(pages, "send_contact_email", boom)
+    resp = client.post("/contact/send", json=GOOD)
+    assert resp.status_code == 502
+    assert resp.is_json
+    assert resp.json["success"] is False
+    assert "erreur imprévue" not in resp.get_data(as_text=True)
+
+
+def test_contact_invalid_notifications_url_is_best_effort(app, client, monkeypatch, caplog):
+    app.config["NOTIFICATIONS_URL"] = "ntfy.test/topic-secret"
+    monkeypatch.setattr(pages, "send_contact_email", lambda cfg, clean: True)
+    caplog.set_level(logging.WARNING)
+    resp = client.post("/contact/send", json=GOOD)
+    assert resp.status_code == 200 and resp.json["success"] is True
+    assert "topic-secret" not in caplog.text
+
+
+def test_unexpected_error_other_path_is_html(app, client):
+    @app.get("/_boom-test")
+    def _boom():
+        raise RuntimeError("erreur imprévue")
+
+    resp = client.get("/_boom-test")
+    assert resp.status_code == 500
+    assert resp.mimetype == "text/html"
+    assert "erreur imprévue" not in resp.get_data(as_text=True)
+
+
+def test_notify_invalid_url_no_request_and_no_log(monkeypatch, caplog):
+    called = []
+
+    def fail_post(*args, **kwargs):
+        called.append((args, kwargs))
+        raise AssertionError("requests.post ne doit pas être appelé")
+
+    monkeypatch.setattr(notifications.requests, "post", fail_post)
+    caplog.set_level(logging.WARNING)
+    assert notifications.notify("ntfy.test/topic-secret", "Titre", "Message") is False
+    assert not called
+    assert "ntfy.test" not in caplog.text and "topic-secret" not in caplog.text
+
+
+def test_notify_request_exception_does_not_log_url(monkeypatch, caplog):
+    def boom(url, **kwargs):
+        raise requests.ConnectionError(f"connexion impossible vers {url}")
+
+    monkeypatch.setattr(notifications.requests, "post", boom)
+    caplog.set_level(logging.WARNING)
+    assert notifications.notify("https://ntfy.test/topic-secret", "Titre", "Message") is False
+    assert "ntfy.test" not in caplog.text and "topic-secret" not in caplog.text
+    assert "ConnectionError" in caplog.text
 
 
 # ── Thème clair / sombre ─────────────────────────────────────────────────────

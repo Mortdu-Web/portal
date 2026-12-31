@@ -85,6 +85,11 @@ server {
     listen 443 ssl;
     location / {
         proxy_pass http://hub-web:8000;
+        # Le formulaire de contact borne l'envoi SMTP à SMTP_TIMEOUT (5 s par défaut)
+        # et la notification ntfy secondaire à ~5 s : laisser de la marge côté proxy.
+        proxy_connect_timeout 5s;
+        proxy_send_timeout    30s;
+        proxy_read_timeout    30s;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $remote_addr;
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
@@ -97,6 +102,11 @@ server {
 
 Pas de `proxy_cache` devant hub-web : ses pages dépendent du cookie (`Vary: Cookie`).
 
+Les timeouts ci-dessus (`proxy_connect_timeout`, `proxy_send_timeout`, `proxy_read_timeout`)
+sont à reporter dans la configuration Nginx du serveur de production (hors dépôt) :
+sans eux, le défaut Nginx (60 s) peut masquer une erreur applicative ou, à l'inverse,
+un timeout trop court renverrait une page 504 HTML au lieu du JSON de `/contact/send`.
+
 ## Dépannage
 
 | Symptôme | Cause probable |
@@ -107,6 +117,8 @@ Pas de `proxy_cache` devant hub-web : ses pages dépendent du cookie (`Vary: Coo
 | La déconnexion affiche une erreur Keycloak | `https://www.exemple.fr/*` absent des « post logout redirect URIs ». |
 | Boucle de redirections entre `/` et hub-app | hub-app renvoie vers hub-web `/` un utilisateur qu'il refuse ; il doit renvoyer vers `auth /login` ou afficher un 403. |
 | hub-web refuse de démarrer | Variables de connexion à moitié remplies : le message nomme celles qui manquent. |
+| `POST /contact/send` renvoie 502 HTML ou 504 | Reverse-proxy (Nginx) : upstream injoignable ou timeouts trop courts. Vérifier `proxy_*_timeout` et les logs Nginx, voir le runbook dans `README.md`. |
+| `POST /contact/send` renvoie 502 JSON | Échec SMTP côté hub-web : la classe d'erreur est dans les logs du conteneur (sans secret). |
 
 ## Hypothèses à vérifier (je n'ai vu que les README d'`auth` et `hub-app`, pas leur code)
 

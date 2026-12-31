@@ -10,7 +10,7 @@ COPY hub_web ./hub_web
 COPY content ./content
 COPY wsgi.py .
 
-RUN useradd --no-create-home --uid 10001 app
+RUN useradd --create-home --home-dir /home/app --uid 10001 app
 USER app
 
 EXPOSE 8000

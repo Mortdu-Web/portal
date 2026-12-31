@@ -18,8 +18,17 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error);
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      if (!data || typeof data !== 'object' || typeof data.success !== 'boolean') {
+        throw new Error(`Erreur serveur (HTTP ${res.status}).`);
+      }
+      if (!data.success) throw new Error(data.error || `Erreur serveur (HTTP ${res.status}).`);
       status.className = 'is-ok';
       status.textContent = '✅ Message envoyé ! Je vous répondrai sous 48h.';
       form.reset();

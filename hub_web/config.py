@@ -28,6 +28,8 @@ class Config:
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
     SMTP_FROM = os.getenv("SMTP_FROM", "")  # vide = SMTP_USERNAME (ne jamais forger l'expéditeur : SPF)
     SMTP_USE_TLS = _int("SMTP_USE_TLS", 1)  # 1 = STARTTLS (recommandé), 0 = sans chiffrement
+    # Délai max (secondes) de l'envoi SMTP : reste sous le timeout du reverse-proxy (502 HTML sinon).
+    SMTP_TIMEOUT = _int("SMTP_TIMEOUT", 5)
     CONTACT_TO_EMAIL = os.getenv("CONTACT_TO_EMAIL", "dr05@orange.fr")
 
     # URL ntfy pour recevoir une notification en plus de l'e-mail (secondaire, best-effort).

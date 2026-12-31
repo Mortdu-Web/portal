@@ -1,4 +1,5 @@
 import ssl
+import time
 
 import pytest
 
@@ -67,7 +68,7 @@ def test_send_contact_email(smtp):
     assert mailer.send_contact_email(CFG, CLEAN) is True
     assert len(smtp.instances) == 1
     s = smtp.instances[0]
-    assert (s.host, s.port, s.timeout) == ("smtp.test", 587, 10)
+    assert (s.host, s.port, s.timeout) == ("smtp.test", 587, 5)
     assert s.tls_context is not None and s.tls_context.verify_mode == ssl.CERT_REQUIRED
     assert s.logged == ("bot@orange.fr", "secret")
     assert len(s.messages) == 1
@@ -96,6 +97,22 @@ def test_subject_stays_on_one_line(smtp):
 def test_no_starttls_when_disabled(smtp):
     assert mailer.send_contact_email({**CFG, "SMTP_USE_TLS": 0}, CLEAN) is True
     assert smtp.instances[0].tls_context is None
+
+
+def test_send_contact_email_uses_smtp_timeout(smtp):
+    assert mailer.send_contact_email({**CFG, "SMTP_TIMEOUT": 7}, CLEAN) is True
+    assert smtp.instances[0].timeout == 7
+
+
+def test_send_contact_email_blocking_smtp_is_bounded(monkeypatch):
+    class SlowSMTP:
+        def __init__(self, host, port, timeout=None):
+            time.sleep(3)
+
+    monkeypatch.setattr(mailer.smtplib, "SMTP", SlowSMTP)
+    start = time.monotonic()
+    assert mailer.send_contact_email({**CFG, "SMTP_TIMEOUT": 0.2}, CLEAN) is False
+    assert time.monotonic() - start < 1.5
 
 
 def test_send_contact_email_connection_failure(smtp):

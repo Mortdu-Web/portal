@@ -80,6 +80,16 @@ def create_app(test_config: dict | None = None) -> Flask:
             return jsonify(success=False, error=exc.description), exc.code
         return render_template("errors/error.html", code=exc.code, name=exc.name), exc.code
 
+    @app.errorhandler(Exception)
+    def unexpected_error(exc: Exception):
+        if isinstance(exc, HTTPException):
+            return http_error(exc)
+        app.logger.exception("Erreur inattendue sur %s", request.path)
+        if request.path.startswith("/contact/send"):
+            # Toujours du JSON sur cette route : jamais de page HTML (qui casse le JS).
+            return jsonify(success=False, error="L'envoi a échoué."), 502
+        return render_template("errors/error.html", code=500, name="Internal Server Error"), 500
+
     @app.after_request
     def security_headers(resp):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
